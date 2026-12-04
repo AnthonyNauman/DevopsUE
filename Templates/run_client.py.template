@@ -1,0 +1,11 @@
+from pathlib import Path
+import sys
+
+
+if __name__ == "__main__":
+    script = Path(__file__).resolve()
+    sys.path.insert(0, str(script.parent / __DEVOPSUE_ROOT__))
+
+    from Core.run import run_client
+
+    raise SystemExit(run_client(script.parents[2]))

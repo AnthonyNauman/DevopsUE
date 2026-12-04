@@ -1,0 +1,14 @@
+.vs
+.idea
+.vsconfig
+.vscode
+
+Artifacts/
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+Documentation/
+
+*.sln

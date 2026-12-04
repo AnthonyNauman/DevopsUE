@@ -1,0 +1,14 @@
+#include "${name}.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(F${name}, "${category}.${name}",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool F${name}::RunTest(const FString& Parameters)
+{
+    TestTrue(TEXT("Example assertion"), true);
+    return true;
+}
+#endif
