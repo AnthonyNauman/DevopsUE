@@ -169,6 +169,16 @@ def update_submodules(project_root: Path) -> int:
         git = shutil.which("git")
         if git is None:
             raise ValueError("Git was not found on PATH.")
+        index = subprocess.run(
+            [git, "ls-files", "--stage", "-z", "--", "."],
+            cwd=project_root,
+            stdout=subprocess.PIPE,
+        )
+        if index.returncode:
+            return index.returncode
+        if not any(entry.startswith(b"160000 ") for entry in index.stdout.split(b"\0")):
+            print(f"No Git submodules registered under {project_root}.")
+            return 0
         return subprocess.run(
             [git, "submodule", "update", "--init", "--recursive", "--", "."],
             cwd=project_root,
