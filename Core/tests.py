@@ -10,6 +10,7 @@ import tempfile
 from .build import settings
 from .engine import find_engine, read_project
 from .misc import configured_project
+from .project_settings import copyright_header, read_copyright
 
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "Templates"
@@ -113,7 +114,8 @@ def create_test(root: Path, spec: bool) -> int:
             raise ValueError("--path must be relative to the module and stay within it.")
 
         extensions = (".spec.cpp",) if spec else (".h", ".cpp")
-        files = {directory / f"{args.name}{ext}": Template(
+        header = copyright_header(read_copyright(root), "//")
+        files = {directory / f"{args.name}{ext}": header + Template(
             (TEMPLATES / f"Test{ext}.template").read_text(encoding="utf-8")
         ).substitute(name=args.name, category=category) for ext in extensions}
         for path in files:

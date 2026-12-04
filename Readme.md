@@ -44,6 +44,14 @@ python .\DevopsUE\setup.py
 python .\DevopsUE\setup.py --help
 ```
 
+### Copyright для исходников
+
+```powershell
+python .\DevopsUE\setup.py --copyright 'Copyright 2026 Studio Name. All rights reserved.'
+```
+
+Укажите текст одной строкой. Setup записывает его в `Config/DefaultGame.ini` в параметр `CopyrightNotice`, который Unreal использует при создании C++-классов. DevopsUE берёт тот же текст для новых Python-скриптов, C++-тестов, Automation Spec и C#-таргетов.
+
 ## UE Automation Tests
 
 После запуска `setup.py` из корня проекта доступны команды в `Scripts/Tests`.

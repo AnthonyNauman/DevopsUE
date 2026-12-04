@@ -6,6 +6,7 @@ import sys
 from string import Template
 
 from .misc import configured_project
+from .project_settings import copyright_header, read_copyright
 
 
 def create_target(root, kind):
@@ -29,6 +30,7 @@ def create_target(root, kind):
             raise ValueError("Use a valid C# project name and specify the primary game module with --module.")
         template = Path(__file__).resolve().parents[1] / "Templates/GameModule.Target.cs.template"
         content = Template(template.read_text(encoding="utf-8")).substitute(project=project.stem, kind=kind, module=module)
+        content = copyright_header(read_copyright(root), "//") + content
         destination.parent.mkdir(exist_ok=True)
         try:
             with destination.open("x", encoding="utf-8", newline="\n") as file:

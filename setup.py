@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 from Core.engine import find_engine, read_project
+from Core.project_settings import copyright_header, read_copyright, update_copyright
 
 
 ROOT = Path(__file__).resolve().parent
@@ -81,11 +82,29 @@ def update_gitignore(content: bytes, template: bytes) -> bytes:
     return prefix + newline.join([heading, *missing, b""])
 
 
-def install_project_files(project: Path, test_prefix: str | None = None) -> None:
+def install_project_files(project: Path, test_prefix: str | None = None, copyright: str | None = None) -> None:
     project_root = project.parent.resolve(strict=True)
     pending = {}
     updates = {}
     existing = []
+    if copyright is None:
+        notice = read_copyright(project_root)
+    else:
+        if any(character in copyright for character in "\r\n\x00") or len(copyright.splitlines()) > 1:
+            raise ValueError("--copyright must be a single line of text.")
+        notice = copyright.strip().removeprefix("//").lstrip()
+        config = project_root / "Config/DefaultGame.ini"
+        if config.resolve() != config:
+            raise ValueError(f"Expected a local Unreal project settings file: {config}")
+        if config.exists():
+            content = config.read_bytes()
+            updated = update_copyright(content, notice)
+            if updated != content:
+                updates[config] = updated
+        else:
+            pending[config] = update_copyright(b"", notice)
+
+    script_header = copyright_header(notice, "#").encode("utf-8")
     paths = (
         Path("devopsue.json"),
         Path(".gitignore"),
@@ -151,7 +170,7 @@ def install_project_files(project: Path, test_prefix: str | None = None) -> None
                     submodule_path = os.path.relpath(ROOT, destination.parent)
                 except ValueError:
                     submodule_path = str(ROOT)
-                content = content.replace(b"__DEVOPSUE_ROOT__", repr(submodule_path).encode("utf-8"))
+                content = script_header + content.replace(b"__DEVOPSUE_ROOT__", repr(submodule_path).encode("utf-8"))
         pending[destination] = content
 
     for directory in dict.fromkeys(path.parent for path in pending):
@@ -163,7 +182,10 @@ def install_project_files(project: Path, test_prefix: str | None = None) -> None
         print(f"{status}: {destination.relative_to(project_root).as_posix()}")
     for destination, content in updates.items():
         write_project_file(destination, content, replace=True)
-        action = "Updated ignore rules" if destination.name == ".gitignore" else "Updated import"
+        action = {
+            ".gitignore": "Updated ignore rules",
+            "DefaultGame.ini": "Updated copyright",
+        }.get(destination.name, "Updated import")
         print(f"{action}: {destination.relative_to(project_root).as_posix()}")
 
 
@@ -202,6 +224,7 @@ def main() -> int:
         metavar="PREFIX",
         help="Test prefix to write when creating devopsue.json.",
     )
+    parser.add_argument("--copyright", metavar="TEXT", help="Copyright notice for new source files and Unreal Project Settings.")
     args = parser.parse_args()
 
     try:
@@ -211,7 +234,7 @@ def main() -> int:
         engine, source = find_engine(read_project(project), args.ue_path)
         print(f"Project: {project}")
         print(f"Unreal Engine ({source}): {engine}")
-        install_project_files(project, args.test_prefix)
+        install_project_files(project, args.test_prefix, args.copyright)
     except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
