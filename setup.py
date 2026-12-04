@@ -67,6 +67,20 @@ def write_project_file(destination: Path, content: bytes, *, replace: bool = Fal
     return True
 
 
+def update_gitignore(content: bytes, template: bytes) -> bytes:
+    heading = b"# DevopsUE generated scripts and Python files"
+    rules = template.split(heading, 1)[1].splitlines()
+    existing = set(content.removeprefix(b"\xef\xbb\xbf").splitlines())
+    missing = [rule for rule in rules if rule and rule not in existing]
+    if not missing:
+        return content
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    prefix = content
+    if prefix:
+        prefix += newline if prefix.endswith(b"\n") else newline * 2
+    return prefix + newline.join([heading, *missing, b""])
+
+
 def install_project_files(project: Path, test_prefix: str | None = None) -> None:
     project_root = project.parent.resolve(strict=True)
     pending = {}
@@ -105,6 +119,12 @@ def install_project_files(project: Path, test_prefix: str | None = None) -> None
                 if directory.exists() and not directory.is_dir():
                     raise ValueError(f"Expected a directory: {directory}")
         if destination.is_file() or destination.is_symlink():
+            if path.name == ".gitignore" and not destination.is_symlink():
+                content = destination.read_bytes()
+                updated = update_gitignore(content, (TEMPLATES / ".gitignore.template").read_bytes())
+                if updated != content:
+                    updates[destination] = updated
+                    continue
             if path.parent == Path("Scripts/Misc") and destination.is_file() and not destination.is_symlink():
                 content = destination.read_bytes()
                 command = path.stem.encode("ascii")
@@ -143,7 +163,8 @@ def install_project_files(project: Path, test_prefix: str | None = None) -> None
         print(f"{status}: {destination.relative_to(project_root).as_posix()}")
     for destination, content in updates.items():
         write_project_file(destination, content, replace=True)
-        print(f"Updated import: {destination.relative_to(project_root).as_posix()}")
+        action = "Updated ignore rules" if destination.name == ".gitignore" else "Updated import"
+        print(f"{action}: {destination.relative_to(project_root).as_posix()}")
 
 
 def main() -> int:

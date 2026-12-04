@@ -12,3 +12,23 @@ Saved/
 Documentation/
 
 *.sln
+
+# DevopsUE generated scripts and Python files
+/Scripts/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.tox/
+.nox/
+/build/
+/dist/
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/

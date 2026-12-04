@@ -1,0 +1,22 @@
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and local settings
+.venv/
+venv/
+.env
+.tox/
+.nox/
+
+# Python build and coverage output
+/build/
+/dist/
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/
